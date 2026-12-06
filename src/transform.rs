@@ -154,4 +154,39 @@ mod tests {
         };
         assert!(data.validate().unwrap_err().to_string().contains("row 2"));
     }
+
+    #[test]
+    fn rejects_empty_sheets_and_blank_headers() {
+        let empty = TableData::default();
+        assert_eq!(
+            empty.validate().unwrap_err().to_string(),
+            "the selected sheet has no columns"
+        );
+
+        let blank_headers = TableData {
+            headers: vec![" ".into(), "\t".into()],
+            rows: Vec::new(),
+        };
+        assert_eq!(
+            blank_headers.validate().unwrap_err().to_string(),
+            "the selected sheet has no non-empty column names"
+        );
+    }
+
+    #[test]
+    fn infers_column_types_from_boolean_integer_and_empty_values() {
+        let data = TableData {
+            headers: vec!["count".into(), "enabled".into(), "notes".into()],
+            rows: vec![
+                vec![
+                    CellValue::Boolean(true),
+                    CellValue::Boolean(false),
+                    CellValue::Empty,
+                ],
+                vec![CellValue::Integer(3), CellValue::Empty, CellValue::Empty],
+            ],
+        };
+
+        assert_eq!(mysql_column_types(&data), ["BIGINT", "BOOLEAN", "TEXT"]);
+    }
 }
